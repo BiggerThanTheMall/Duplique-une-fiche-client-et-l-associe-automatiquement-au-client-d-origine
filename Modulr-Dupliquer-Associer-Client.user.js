@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Modulr – Dupliquer & Associer Client
 // @namespace    https://github.com/BiggerThanTheMall/tampermonkey-ltoa
-// @version      1.9.2
+// @version      1.9.3
 // @description  Duplique une fiche client et l’associe automatiquement au client d’origine
 // @author       LTOA
 // @match        https://courtage.modulr.fr/fr/scripts/clients/clients_card.php*
@@ -561,7 +561,7 @@
     function ltoaLines(node) {
         if (!node) return [];
         const copy = node.cloneNode(true);
-        copy.querySelectorAll('script,style,textarea,input,button,select,[hidden],.hidden,.ui_copy_button,.contact_line_copy,.modulr-addr-btns,.modulr-age-badge').forEach(el => el.remove());
+        copy.querySelectorAll('script,style,textarea,input,button,select,[hidden],.hidden,.ui_copy_button,.contact_line_copy,.modulr-addr-btns,.modulr-age-badge,#export-btn-container,#export-btn,#export-dropdown').forEach(el => el.remove());
         copy.querySelectorAll('br').forEach(el => el.replaceWith('\n'));
         copy.querySelectorAll('div,p,li').forEach(el => { el.prepend('\n'); el.append('\n'); });
         return copy.textContent.split(/\r?\n/).map(s => s.replace(/\s+/g,' ').trim()).filter(Boolean);
@@ -570,6 +570,10 @@
     function ltoaAddress(node) {
         const lines = ltoaLines(node);
         if (/^france$/i.test(lines.at(-1) || '')) lines.pop();
+        // Certaines adresses séparent la commune du code par un saut de ligne.
+        if (/^\d{5}$/.test(lines.at(-2) || '') && /^[\p{L}][\p{L} .’'()-]*(?:\s+CEDEX\s*\d*)?$/iu.test(lines.at(-1) || '')) {
+            lines.splice(-2,2,lines.slice(-2).join(' '));
+        }
         const matches = lines.map(s => s.match(/^(\d{5})\s+(.+)$/u)).filter(Boolean);
         const postal = matches.length === 1 && matches[0][0] === lines.at(-1) &&
             /[\p{L}]/u.test(matches[0][2]) ? matches[0] : null;
@@ -614,9 +618,10 @@
 
         // Extraire l'ID du client
         const clientIdInput = document.querySelector('#client_id_');
-        if (clientIdInput) {
-            data.id = clientIdInput.value;
-        }
+        const route = new URL(location.href).searchParams;
+        const id = route.get('id');
+        if (/^[1-9]\d*$/.test(id || '') && route.getAll('id').length === 1 &&
+            (!clientIdInput?.value || clientIdInput.value === id)) data.id = id;
 
         // Extraire nom depuis le titre de la page
         // Format: "NOM, Prénom" ou avec icône devant
@@ -638,8 +643,7 @@
                 data.nom = nomPart.trim();
                 data.prenom = prenomPart.trim();
 
-                console.log('LTOA: Nom extrait:', data.nom);
-                console.log('LTOA: Prénom extrait:', data.prenom);
+
             }
         }
 
@@ -667,6 +671,14 @@
     // ═══════════════════════════════════════════════════════════════
     // CRÉATION DU MODAL
     // ═══════════════════════════════════════════════════════════════
+    function validBirthDate(text) {
+        const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(text);
+        if (!match) return false;
+        const [,day,month,year] = match.map(Number);
+        const date = new Date(year,month-1,day);
+        return date.getFullYear()===year && date.getMonth()===month-1 && date.getDate()===day && date<=new Date();
+    }
+
     function createModal(clientData) {
         const escapeValue = value => String(value ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
         const overlay = document.createElement('div');
@@ -782,6 +794,10 @@
             </div>
         `;
 
+        for (const field of overlay.querySelectorAll('.ltoa-form-group')) {
+            const label=field.querySelector('label'), input=field.querySelector('input,select');
+            if (label && input?.id) label.htmlFor=input.id;
+        }
         document.body.appendChild(overlay);
         setTimeout(() => overlay.classList.add('active'), 10);
 
@@ -799,7 +815,7 @@
         function validateForm() {
             const prenom = prenomInput.value.trim();
             const date = dateInput.value.trim();
-            const dateValid = /^\d{2}\/\d{2}\/\d{4}$/.test(date);
+            const dateValid = validBirthDate(date);
 
             prenomInput.classList.toggle('error', !prenom);
             dateInput.classList.toggle('error', !date || !dateValid);
@@ -849,7 +865,7 @@
             return;
         }
 
-        if (!newClientData.dateNaissance || !/^\d{2}\/\d{2}\/\d{4}$/.test(newClientData.dateNaissance)) {
+        if (!validBirthDate(newClientData.dateNaissance)) {
             showToast('La date de naissance est obligatoire (format JJ/MM/AAAA)', 'error');
             return;
         }
@@ -893,6 +909,7 @@
 
     function cardId() {
         const id = new URL(location.href).searchParams.get('id');
+        if (new URL(location.href).searchParams.getAll('id').length!==1) return '';
         const hidden = document.querySelector('#client_id_')?.value;
         return /^[1-9]\d*$/.test(id || '') && (!hidden || hidden === id) ? id : '';
     }
@@ -939,7 +956,11 @@
         const title = data.civilite && data.civilite !== '0' ? data.civilite : '';
         const radio = title && [...form.querySelectorAll('input[name="selectItemclient[title]"]')].find(el => el.value === title);
         if (title && (!radio || radio.disabled)) return fail();
-        if (radio) radio.click();
+        if (radio) {
+            const label=radio.closest('label.ms-label');
+            if (label && !label.getClientRects().length) label.closest('.ms-parent')?.querySelector('button.ms-choice')?.click();
+            if (!radio.checked) (label || radio).click();
+        }
         for (const [el,value] of items) {
             if (!value) continue;
             el.value = value;
@@ -982,12 +1003,12 @@
         setTimeout(() => {
             // Onglet Associations
             const associationsTab = document.querySelector('.entity_menu_item_7');
-            if (associationsTab) associationsTab.click();
+            if (associationsTab && !associationsTab.classList.contains('entity_menu_active_item')) associationsTab.click();
 
             setTimeout(() => {
                 // Sous-onglet Clients/groupes
                 const clientsGroupsTab = document.querySelector('.entity_menu_item_30');
-                if (clientsGroupsTab) clientsGroupsTab.click();
+                if (clientsGroupsTab && !clientsGroupsTab.classList.contains('entity_menu_active_item')) clientsGroupsTab.click();
 
                 setTimeout(() => {
                     performAssociation(clientData);
@@ -1002,13 +1023,14 @@
 
         const attachBtn = document.querySelector('#change_client_association');
         if (attachBtn) {
-            attachBtn.click();
+            if (!document.querySelector('#change_client_association_block #client_to_attach')?.getClientRects().length) attachBtn.click();
 
             setTimeout(() => {
-                const searchInput = document.querySelector('#client_to_attach');
-                if (searchInput) {
+                const searchInput = document.querySelector('#change_client_association_block #client_to_attach');
+                if (pending('associate_client')?.key !== clientData.key || cardId() !== clientData.originalClientId) return;
+                if (searchInput?.getClientRects().length && !searchInput.value) {
                     const searchTerm = clientData.nom;
-                    console.log('LTOA: Recherche avec terme:', searchTerm);
+
 
                     searchInput.focus();
 
@@ -1086,7 +1108,8 @@
         if (pending('associate_client')?.key !== data.key || cardId() !== data.originalClientId ||
             typeof jQuery === 'undefined' || !data.newClientId) return manual();
         const input = document.querySelector('#client_to_attach');
-        if (!input) return manual();
+        if (!input || input.closest('#change_client_association_block') === null || !input.getClientRects().length ||
+            !/^[1-9]\d*$/.test(data.newClientId) || data.newClientId === data.originalClientId) return manual();
         const matches = [...items].filter(item => {
             const record = jQuery(item).data('item.autocomplete') || jQuery(item).data('ui-autocomplete-item');
             return String(record?.id || '') === data.newClientId;
@@ -1098,14 +1121,30 @@
             const block = document.querySelector('#change_client_association_block');
             const selected = block?.querySelector('#client_to_attach_id');
             const type = block?.querySelector('select[name="group_type"]');
-            if (selected?.value !== data.newClientId || !type || type.disabled) return manual();
-            type.value = data.associationType;
-            type.dispatchEvent(new Event('change', {bubbles:true}));
+            if (selected?.value !== data.newClientId || !type || type.disabled ||
+                ![...type.querySelectorAll('option')].some(o=>!o.disabled && o.value===data.associationType)) return manual();
+            const widget = type.nextElementSibling;
+            const hasWidget = widget?.classList.contains('ms-parent');
+            const radios = hasWidget ? [...widget.querySelectorAll('input[name="selectItemgroup_type"]')].filter(el=>el.value===data.associationType) : [];
+            if (hasWidget) {
+                const label = radios[0]?.closest('label.ms-label');
+                if (radios.length!==1 || !label || radios[0].disabled) return manual();
+                if (type.value!==data.associationType || !radios[0].checked) {
+                    if (!label.getClientRects().length) widget.querySelector('button.ms-choice')?.click();
+                    if (!label.getClientRects().length) return manual();
+                    label.click();
+                }
+            } else {
+                type.value = data.associationType;
+                type.dispatchEvent(new Event('change', {bubbles:true}));
+            }
             setTimeout(() => {
                 const buttons = block.querySelectorAll('button[type="submit"]');
                 if (!block.isConnected || !block.contains(type) || !block.contains(selected) ||
+                    !input.getClientRects().length || !block.contains(input) || type.disabled ||
                     pending('associate_client')?.key !== data.key || cardId() !== data.originalClientId ||
                     buttons.length !== 1 || buttons[0].disabled || selected.value !== data.newClientId ||
+                    (hasWidget && (!radios[0].checked || !block.contains(radios[0]))) ||
                     type.value !== data.associationType) return manual();
                 endFlow();
                 buttons[0].click();
