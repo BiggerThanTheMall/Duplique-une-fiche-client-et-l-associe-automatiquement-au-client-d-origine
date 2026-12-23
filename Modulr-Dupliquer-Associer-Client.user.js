@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Modulr – Dupliquer & Associer Client
 // @namespace    https://github.com/BiggerThanTheMall/tampermonkey-ltoa
-// @version      1.9.1
+// @version      1.9.2
 // @description  Duplique une fiche client et l’associe automatiquement au client d’origine
 // @author       LTOA
 // @match        https://courtage.modulr.fr/fr/scripts/clients/clients_card.php*
@@ -23,6 +23,21 @@
     // STYLES CSS
     // ═══════════════════════════════════════════════════════════════
     GM_addStyle(`
+        #ltoa-duplicate-modal .ltoa-modal {
+            background:var(--mdr-color-surface,#fff); color:var(--mdr-color-text,#131f2e);
+            border-radius:var(--mdr-radius-lg,12px);display:flex;flex-direction:column;
+            box-shadow:0 12px 42px #131f2e24; font-family:inherit;
+        }
+        #ltoa-duplicate-modal .ltoa-modal-body {min-height:0; overflow-y:auto; overscroll-behavior:contain}
+        #ltoa-duplicate-modal .ltoa-modal-header {background:var(--mdr-color-surface,#fff);color:var(--mdr-color-text,#131f2e);border-bottom:1px solid var(--mdr-color-border,#d2dae0);padding:16px 20px}
+        #ltoa-duplicate-modal .ltoa-modal-header :is(h2,button) {color:inherit}
+        #ltoa-duplicate-modal .ltoa-modal-close:hover {background:var(--mdr-color-surface-page,#f5f6f7)}
+        #ltoa-duplicate-modal .ltoa-btn {font-family:inherit;font-weight:500;font-size:13px;line-height:20px;min-height:var(--button-height,33px);padding:5px 12px;border-radius:var(--mdr-radius-sm,6px)}
+        #ltoa-duplicate-modal .ltoa-btn-primary:not(:disabled) {background:var(--mdr-color-primary,#688396);color:var(--mdr-color-on-primary,#fff);transform:none}
+        #ltoa-duplicate-modal .ltoa-form-group :is(input,select) {border-radius:var(--mdr-radius-sm,6px);font:inherit;box-sizing:border-box;min-height:var(--button-height,33px);padding:5px 10px}
+        @media(max-width:540px){#ltoa-duplicate-modal :is(.ltoa-form-grid,.ltoa-association-grid){grid-template-columns:1fr}}
+        button.ltoa-duplicate-icon {border:0;padding:0;vertical-align:middle}
+        button.ltoa-duplicate-icon:focus-visible {outline:2px solid var(--mdr-color-primary,#688396);outline-offset:2px}
         /* Bouton icône style Modulr */
         .ltoa-duplicate-icon {
             cursor: pointer;
@@ -30,12 +45,12 @@
         }
 
         .ltoa-duplicate-icon .fa-stack-2x {
-            color: #688396;
+            color: var(--mdr-color-primary,#688396);
             transition: color 0.2s ease;
         }
 
         .ltoa-duplicate-icon:hover .fa-stack-2x {
-            color: #215c7f;
+            color: var(--mdr-color-primary-text,#5e7687);
         }
 
         .ltoa-duplicate-icon .fa-stack-1x {
@@ -132,7 +147,7 @@
         .ltoa-section-title {
             font-size: 13px;
             font-weight: 600;
-            color: #688396;
+            color: var(--mdr-color-primary,#688396);
             text-transform: uppercase;
             letter-spacing: 0.5px;
             margin: 0 0 16px 0;
@@ -172,7 +187,7 @@
         }
 
         .ltoa-form-group label .fa {
-            color: #688396;
+            color: var(--mdr-color-primary,#688396);
             font-size: 11px;
         }
 
@@ -193,7 +208,7 @@
         .ltoa-form-group input:focus,
         .ltoa-form-group select:focus {
             outline: none;
-            border-color: #688396;
+            border-color: var(--mdr-color-primary,#688396);
             background: white;
             box-shadow: 0 0 0 3px rgba(104, 131, 150, 0.1);
         }
@@ -240,13 +255,13 @@
         }
 
         .ltoa-association-option input:checked + label {
-            border-color: #215c7f;
+            border-color: var(--mdr-color-primary-text,#5e7687);
             background: linear-gradient(135deg, rgba(33, 92, 127, 0.08) 0%, rgba(104, 131, 150, 0.08) 100%);
-            color: #215c7f;
+            color: var(--mdr-color-primary-text,#5e7687);
         }
 
         .ltoa-association-option label:hover {
-            border-color: #688396;
+            border-color: var(--mdr-color-primary,#688396);
             background: #f5f5f5;
         }
 
@@ -263,14 +278,14 @@
         }
 
         .ltoa-association-option input:checked + label .ltoa-radio-dot {
-            border-color: #215c7f;
+            border-color: var(--mdr-color-primary-text,#5e7687);
         }
 
         .ltoa-association-option input:checked + label .ltoa-radio-dot::after {
             content: '';
             width: 10px;
             height: 10px;
-            background: #215c7f;
+            background: var(--mdr-color-primary-text,#5e7687);
             border-radius: 50%;
         }
 
@@ -366,7 +381,7 @@
             width: 48px;
             height: 48px;
             border: 4px solid #e0e0e0;
-            border-top-color: #215c7f;
+            border-top-color: var(--mdr-color-primary-text,#5e7687);
             border-radius: 50%;
             animation: ltoa-spin 1s linear infinite;
         }
@@ -386,7 +401,7 @@
             position: fixed;
             bottom: 24px;
             right: 24px;
-            background: #215c7f;
+            background: var(--mdr-color-primary-text,#5e7687);
             color: white;
             padding: 16px 24px;
             border-radius: 12px;
@@ -455,7 +470,7 @@
 
         .ltoa-processing-overlay .ltoa-processing-text {
             font-size: 18px;
-            color: #215c7f;
+            color: var(--mdr-color-primary-text,#5e7687);
             font-weight: 600;
         }
 
@@ -542,7 +557,47 @@
         element.dispatchEvent(new MouseEvent('click', eventOptions));
     }
 
+    // Work on a clone, including when the page was parsed with DOMParser.
+    function ltoaLines(node) {
+        if (!node) return [];
+        const copy = node.cloneNode(true);
+        copy.querySelectorAll('script,style,textarea,input,button,select,[hidden],.hidden,.ui_copy_button,.contact_line_copy,.modulr-addr-btns,.modulr-age-badge').forEach(el => el.remove());
+        copy.querySelectorAll('br').forEach(el => el.replaceWith('\n'));
+        copy.querySelectorAll('div,p,li').forEach(el => { el.prepend('\n'); el.append('\n'); });
+        return copy.textContent.split(/\r?\n/).map(s => s.replace(/\s+/g,' ').trim()).filter(Boolean);
+    }
+
+    function ltoaAddress(node) {
+        const lines = ltoaLines(node);
+        if (/^france$/i.test(lines.at(-1) || '')) lines.pop();
+        const matches = lines.map(s => s.match(/^(\d{5})\s+(.+)$/u)).filter(Boolean);
+        const postal = matches.length === 1 && matches[0][0] === lines.at(-1) &&
+            /[\p{L}]/u.test(matches[0][2]) ? matches[0] : null;
+        return {
+            full: lines.join(', '), streets: postal ? lines.slice(0,-1) : [],
+            cp: postal?.[1] || '', city: postal?.[2] || ''
+        };
+    }
+
+    // Contact previews and related cards can repeat the primary card's IDs.
+    function ltoaClientCard(doc) {
+        const cards = [...doc.querySelectorAll('.vcard')].filter(n =>
+            !n.closest('#clients_users_and_contacts,#related_clients,.client_association_sub_tab,span.hidden,.icons_cell'));
+        const main = cards.filter(n => n.closest('.entity_info_block_0'));
+        return (main.length ? main : cards).length === 1 ? (main[0] || cards[0]) : null;
+    }
+
+    function ltoaPrimaryAddress(doc) {
+        const card = ltoaClientCard(doc);
+        if (!card && doc.querySelector('.vcard')) return ltoaAddress(null);
+        const scope = card || doc;
+        const main = scope.querySelectorAll('[id="address_block_1"] .address_block_content');
+        const nodes = main.length ? main : scope.querySelectorAll('.address_block_content');
+        return ltoaAddress(nodes.length === 1 ? nodes[0] : null);
+    }
+
     function extractClientData() {
+        const card = ltoaClientCard(document);
         const data = {
             id: null,
             civilite: '0',
@@ -568,7 +623,7 @@
         const pageTitle = document.querySelector('.page_title');
         if (pageTitle) {
             // Prendre le textContent et chercher le pattern "NOM, Prénom"
-            const titleText = pageTitle.textContent.trim();
+            const titleText = ltoaLines(pageTitle).join(' ');
 
             // Chercher le pattern avec virgule : tout avant la virgule = NOM, tout après = Prénom
             const commaIndex = titleText.indexOf(',');
@@ -589,30 +644,22 @@
         }
 
         // Extraire email
-        const emailLink = document.querySelector('.vcard_bottom_line a[href*="documents_send.php"]');
+        const emailLink = card?.querySelector('.vcard_bottom_line a[href*="documents_send.php"]');
         if (emailLink) {
             data.email = emailLink.getAttribute('title') || emailLink.textContent.trim();
         }
 
         // Extraire téléphone
-        const phoneLink = document.querySelector('.vcard_bottom_line a[href^="tel:"]');
+        const phoneLink = card?.querySelector('.vcard_bottom_line a[href^="tel:"]');
         if (phoneLink) {
             data.telephone = phoneLink.textContent.trim();
         }
 
-        // Extraire adresse
-        const addressBlock = document.querySelector('.address_block_content');
-        if (addressBlock) {
-            const lines = addressBlock.innerHTML.split('<br>').map(l => l.trim()).filter(l => l);
-            if (lines.length >= 2) {
-                data.adresse = lines[0];
-                const cpVille = lines[1].match(/(\d{5})\s+(.+)/);
-                if (cpVille) {
-                    data.codePostal = cpVille[1];
-                    data.ville = cpVille[2];
-                }
-            }
-        }
+        const address = ltoaPrimaryAddress(document);
+        [data.adresse = '', data.complement = '', data.complement2 = ''] = address.streets;
+        data.codePostal = address.cp;
+        data.ville = address.city;
+        data.unresolved = address.streets.length > 3 || !address.cp;
 
         return data;
     }
@@ -621,6 +668,7 @@
     // CRÉATION DU MODAL
     // ═══════════════════════════════════════════════════════════════
     function createModal(clientData) {
+        const escapeValue = value => String(value ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
         const overlay = document.createElement('div');
         overlay.className = 'ltoa-modal-overlay';
         overlay.id = 'ltoa-duplicate-modal';
@@ -647,7 +695,7 @@
                     <div class="ltoa-info-box">
                         <span class="fa fa-info-circle"></span>
                         <div class="ltoa-info-box-content">
-                            Création d'une nouvelle fiche liée à <strong>${clientData.prenom} ${clientData.nom}</strong>.
+                            Création d'une nouvelle fiche liée à <strong>${escapeValue(clientData.prenom)} ${escapeValue(clientData.nom)}</strong>.
                         </div>
                     </div>
 
@@ -674,7 +722,7 @@
                         </div>
                         <div class="ltoa-form-group">
                             <label><span class="fa fa-id-card"></span> Nom</label>
-                            <input type="text" id="ltoa-nom" value="${clientData.nom}">
+                            <input type="text" id="ltoa-nom" value="${escapeValue(clientData.nom)}">
                         </div>
                         <div class="ltoa-form-group">
                             <label><span class="fa fa-id-card"></span> Prénom <span class="required">*</span></label>
@@ -682,11 +730,11 @@
                         </div>
                         <div class="ltoa-form-group">
                             <label><span class="fa fa-envelope"></span> Email</label>
-                            <input type="email" id="ltoa-email" value="${clientData.email}" placeholder="email@exemple.com">
+                            <input type="email" id="ltoa-email" value="${escapeValue(clientData.email)}" placeholder="email@exemple.com">
                         </div>
                         <div class="ltoa-form-group">
                             <label><span class="fa fa-phone"></span> Téléphone mobile</label>
-                            <input type="text" id="ltoa-telephone" value="${clientData.telephone}" placeholder="06 XX XX XX XX">
+                            <input type="text" id="ltoa-telephone" value="${escapeValue(clientData.telephone)}" placeholder="06 XX XX XX XX">
                         </div>
                     </div>
 
@@ -696,20 +744,28 @@
                     <div class="ltoa-form-grid">
                         <div class="ltoa-form-group full-width">
                             <label><span class="fa fa-map-marker-alt"></span> Adresse</label>
-                            <input type="text" id="ltoa-adresse" value="${clientData.adresse}">
+                            <input type="text" id="ltoa-adresse" value="${escapeValue(clientData.adresse)}">
+                        </div>
+                        <div class="ltoa-form-group">
+                            <label for="ltoa-address2">Complément d’adresse</label>
+                            <input type="text" id="ltoa-address2" value="${escapeValue(clientData.complement)}">
+                        </div>
+                        <div class="ltoa-form-group">
+                            <label for="ltoa-address3">Complément supplémentaire</label>
+                            <input type="text" id="ltoa-address3" value="${escapeValue(clientData.complement2)}">
                         </div>
                         <div class="ltoa-form-group">
                             <label><span class="fa fa-map-pin"></span> Code postal</label>
-                            <input type="text" id="ltoa-code-postal" value="${clientData.codePostal}">
+                            <input type="text" id="ltoa-code-postal" value="${escapeValue(clientData.codePostal)}">
                         </div>
                         <div class="ltoa-form-group">
                             <label><span class="fa fa-city"></span> Ville</label>
-                            <input type="text" id="ltoa-ville" value="${clientData.ville}">
+                            <input type="text" id="ltoa-ville" value="${escapeValue(clientData.ville)}">
                         </div>
                     </div>
 
                     <h3 class="ltoa-section-title">
-                        <span class="fa fa-link"></span> Lien avec ${clientData.prenom} ${clientData.nom}
+                        <span class="fa fa-link"></span> Lien avec ${escapeValue(clientData.prenom)} ${escapeValue(clientData.nom)}
                     </h3>
                     <div class="ltoa-association-grid">
                         ${associationOptions}
@@ -778,6 +834,8 @@
             email: document.getElementById('ltoa-email').value.trim(),
             telephone: document.getElementById('ltoa-telephone').value.trim(),
             adresse: document.getElementById('ltoa-adresse').value.trim(),
+            complement: document.getElementById('ltoa-address2').value.trim(),
+            complement2: document.getElementById('ltoa-address3').value.trim(),
             codePostal: document.getElementById('ltoa-code-postal').value.trim(),
             ville: document.getElementById('ltoa-ville').value.trim(),
             associationType: document.querySelector('input[name="association_type"]:checked').value,
@@ -796,136 +854,129 @@
             return;
         }
 
+        if (!cardId() || cardId() !== originalClientData.id || originalClientData.unresolved ||
+            !newClientData.nom || !newClientData.adresse || !newClientData.ville || !/^\d{5}$/.test(newClientData.codePostal)) {
+            return alert("Identité ou adresse incomplète. Utilisez la création manuelle pour cette fiche.");
+        }
+        if (pending()) return;
+        const key = 'dup-'+crypto.randomUUID();
+        sessionStorage.setItem(tabKey,key);
+        GM_setValue(key,{...newClientData,key,expires:Date.now()+300000,step:'create_client'});
         closeModal();
-        showProcessingOverlay('Création en cours...', 'Étape 1/3 : Création de la fiche client');
-
-        GM_setValue('ltoa_pending_client', JSON.stringify(newClientData));
-        GM_setValue('ltoa_workflow_step', 'create_client');
-
         window.location.href = 'https://courtage.modulr.fr/fr/scripts/clients/clients_manage.php?office=1&add_type=0';
     }
 
     // ═══════════════════════════════════════════════════════════════
     // GESTION PAGE DE CRÉATION CLIENT
     // ═══════════════════════════════════════════════════════════════
-    function handleClientCreationPage() {
-        const workflowStep = GM_getValue('ltoa_workflow_step', null);
-        if (workflowStep !== 'create_client') return;
-
-        const pendingData = GM_getValue('ltoa_pending_client', null);
-        if (!pendingData) return;
-
-        const clientData = JSON.parse(pendingData);
-
-        showProcessingOverlay('Création en cours...', 'Remplissage du formulaire...');
-
-        const checkForm = setInterval(() => {
-            const nomField = document.querySelector('input[name="client[last_name]"]');
-            if (nomField) {
-                clearInterval(checkForm);
-                fillClientForm(clientData);
-            }
-        }, 300);
-
-        setTimeout(() => clearInterval(checkForm), 15000);
+    // The per-tab token is opaque. Personal data stays in userscript storage.
+    const tabKey = 'ltoa-duplicate-key-v2';
+    function pending(step) {
+        const key = sessionStorage.getItem(tabKey);
+        if (!/^dup-[\da-f-]{36}$/i.test(key || '')) return null;
+        const data = GM_getValue(key, null);
+        if (!data || Date.now() > data.expires) {
+            GM_deleteValue(key);
+            sessionStorage.removeItem(tabKey);
+            return null;
+        }
+        return !step || step === data.step ? data : null;
     }
 
-    function fillClientForm(clientData) {
-        console.log('LTOA: Remplissage formulaire:', clientData);
+    function endFlow(message) {
+        const key = sessionStorage.getItem(tabKey);
+        if (/^dup-[\da-f-]{36}$/i.test(key || '')) GM_deleteValue(key);
+        sessionStorage.removeItem(tabKey);
+        hideProcessingOverlay();
+        if (message) alert(message);
+    }
 
-        const fillField = (selector, value) => {
-            if (!value) return false;
-            const field = document.querySelector(selector);
-            if (field) {
-                field.value = value;
-                field.dispatchEvent(new Event('input', { bubbles: true }));
-                field.dispatchEvent(new Event('change', { bubbles: true }));
-                return true;
+    function cardId() {
+        const id = new URL(location.href).searchParams.get('id');
+        const hidden = document.querySelector('#client_id_')?.value;
+        return /^[1-9]\d*$/.test(id || '') && (!hidden || hidden === id) ? id : '';
+    }
+
+    function handleClientCreationPage() {
+        if (!pending('create_client')) return;
+        const params = new URL(location.href).searchParams;
+        if (params.get('add_type') !== '0' || params.has('id') || params.has('client_id') ||
+            params.get('office') !== '1') return endFlow();
+        const started = Date.now();
+        const timer = setInterval(() => {
+            const data = pending('create_client');
+            if (!data) return clearInterval(timer);
+            if (document.querySelector('#formCreationClient input[name="client[last_name]"]')) {
+                clearInterval(timer);
+                GM_setValue(data.key, {...data, step:'filling'});
+                fillClientForm(data);
+            } else if (Date.now() - started > 15000) {
+                clearInterval(timer);
+                endFlow('Formulaire de création introuvable. Aucun enregistrement automatique.');
             }
-            return false;
-        };
+        }, 300);
+    }
 
-        const clickMultiSelectRadio = (name, value) => {
-            if (!value || value === '0') return false;
-            const radio = document.querySelector(`input[name="selectItem${name}"][value="${value}"]`);
-            if (radio) {
-                radio.click();
-                return true;
-            }
-            return false;
+    function fillClientForm(data) {
+        const fail = () => endFlow("Enregistrement automatique suspendu. Vérifiez la fiche et ses coordonnées avant de poursuivre manuellement.");
+        const form = document.querySelector('#formCreationClient');
+        if (!form || document.querySelectorAll('#formCreationClient').length !== 1 ||
+            !data.nom || !data.prenom || !data.dateNaissance || !data.adresse || !data.ville ||
+            !/^\d{5}$/.test(data.codePostal)) return fail();
+        const fields = {
+            last_name:data.nom, first_name:data.prenom, birth_date:data.dateNaissance,
+            email:data.email, mobile_phone:data.telephone, address_1:data.adresse,
+            address_2:data.complement, address_3:data.complement2, postal_code:data.codePostal, city:data.ville
         };
-
+        const items = [];
+        for (const [key,value] of Object.entries(fields)) {
+            const inputs = form.querySelectorAll('input[name="client['+key+']"]');
+            if (!value && !inputs.length) continue;
+            const el = inputs[0];
+            if (inputs.length !== 1 || el.disabled || el.readOnly || (el.value && el.value !== value)) return fail();
+            items.push([el,value || '']);
+        }
+        const title = data.civilite && data.civilite !== '0' ? data.civilite : '';
+        const radio = title && [...form.querySelectorAll('input[name="selectItemclient[title]"]')].find(el => el.value === title);
+        if (title && (!radio || radio.disabled)) return fail();
+        if (radio) radio.click();
+        for (const [el,value] of items) {
+            if (!value) continue;
+            el.value = value;
+            el.dispatchEvent(new Event('input',{bubbles:true}));
+            el.dispatchEvent(new Event('change',{bubbles:true}));
+        }
         setTimeout(() => {
-            clickMultiSelectRadio('client[title]', clientData.civilite);
-            fillField('input[name="client[last_name]"]', clientData.nom);
-            fillField('input[name="client[first_name]"]', clientData.prenom);
-            fillField('input[name="client[birth_date]"]', clientData.dateNaissance);
-            fillField('input[name="client[email]"]', clientData.email);
-            fillField('input[name="client[mobile_phone]"]', clientData.telephone);
-            fillField('input[name="client[address_1]"]', clientData.adresse);
-            fillField('input[name="client[zip_code]"]', clientData.codePostal);
-            fillField('input[name="client[city]"]', clientData.ville);
-
-            GM_setValue('ltoa_workflow_step', 'waiting_redirect');
-
-            setTimeout(() => {
-                showProcessingOverlay('Création en cours...', 'Enregistrement...');
-                const submitBtn = document.querySelector('button.formCreationEntities[type="submit"]');
-                if (submitBtn) {
-                    submitBtn.click();
-                }
-            }, 1000);
-
+            if (pending('filling')?.key !== data.key) return;
+            const buttons = form.querySelectorAll('button.formCreationEntities[type="submit"]');
+            if (!form.isConnected || buttons.length !== 1 || buttons[0].disabled ||
+                (radio && (!radio.checked || !form.contains(radio))) ||
+                items.some(([el,value]) => !form.contains(el) || el.disabled || el.value !== value) ||
+                form.checkValidity?.() === false) return fail();
+            GM_setValue(data.key,{...data, step:'waiting_redirect'});
+            buttons[0].click();
         }, 1000);
     }
 
-    // ═══════════════════════════════════════════════════════════════
-    // POST-CRÉATION
-    // ═══════════════════════════════════════════════════════════════
     function handlePostCreationRedirect() {
-        const workflowStep = GM_getValue('ltoa_workflow_step', null);
-        if (workflowStep !== 'waiting_redirect') return;
-
-        const pendingData = GM_getValue('ltoa_pending_client', null);
-        if (!pendingData) return;
-
-        const clientData = JSON.parse(pendingData);
-
-        if (window.location.href.includes('clients_card.php')) {
-            const match = window.location.href.match(/id=(\d+)/);
-            if (match) {
-                const newClientId = match[1];
-
-                if (newClientId !== clientData.originalClientId) {
-                    console.log('LTOA: Nouvelle fiche ID:', newClientId);
-
-                    showProcessingOverlay('Association en cours...', 'Étape 2/3 : Liaison des fiches...');
-
-                    clientData.newClientId = newClientId;
-                    GM_setValue('ltoa_pending_client', JSON.stringify(clientData));
-                    GM_setValue('ltoa_workflow_step', 'associate_client');
-
-                    setTimeout(() => {
-                        window.location.href = `https://courtage.modulr.fr/fr/scripts/clients/clients_card.php?id=${clientData.originalClientId}#entity_menu_client=7&entity_menu_client_association=1`;
-                    }, 500);
-                }
-            }
-        }
+        const data = pending('waiting_redirect');
+        if (!data) return;
+        const id = cardId();
+        const norm = s => String(s || '').trim().toLowerCase().replace(/\s+/g,' ');
+        const name = norm(ltoaLines(document.querySelector('.page_title')).join(' '));
+        if (!id || id === data.originalClientId || name !== norm(data.nom+', '+data.prenom) ||
+            !confirm("Vérifiez la fiche créée avant l’association.\n"+data.prenom+" "+data.nom+" · n° "+id+
+            "\nLier cette fiche à "+data.originalPrenom+" "+data.originalNom+" · n° "+data.originalClientId+" ?")) return endFlow();
+        GM_setValue(data.key,{...data,newClientId:id,step:'associate_client'});
+        location.href = '/fr/scripts/clients/clients_card.php?id='+data.originalClientId+'#entity_menu_client=7&entity_menu_client_association=1';
     }
 
-    // ═══════════════════════════════════════════════════════════════
-    // ASSOCIATION
-    // ═══════════════════════════════════════════════════════════════
     function handleAssociationPage() {
-        const workflowStep = GM_getValue('ltoa_workflow_step', null);
-        if (workflowStep !== 'associate_client') return;
-
-        const pendingData = GM_getValue('ltoa_pending_client', null);
-        if (!pendingData) return;
-
-        const clientData = JSON.parse(pendingData);
-        console.log('LTOA: Association:', clientData);
-
+        const clientData = pending('associate_client');
+        if (!clientData || cardId() !== clientData.originalClientId) return endFlow();
+        setTimeout(() => {
+            if (pending('associate_client')?.key === clientData.key) endFlow('Vérifiez la liaison manuellement.');
+        }, 20000);
         showProcessingOverlay('Association en cours...', 'Ouverture du menu...');
 
         setTimeout(() => {
@@ -946,6 +997,7 @@
     }
 
     function performAssociation(clientData) {
+        if (pending('associate_client')?.key !== clientData.key || cardId() !== clientData.originalClientId) return;
         showProcessingOverlay('Association en cours...', 'Recherche du client...');
 
         const attachBtn = document.querySelector('#change_client_association');
@@ -1024,198 +1076,53 @@
                 selectFromAutocomplete(clientData, items);
             } else if (attempts >= maxAttempts) {
                 clearInterval(checkInterval);
-                hideProcessingOverlay();
-                showToast('Autocomplete non chargé. Terminez manuellement.', 'error');
-                GM_deleteValue('ltoa_pending_client');
-                GM_deleteValue('ltoa_workflow_step');
+                endFlow('Fiche introuvable. Vérifiez la liaison manuellement.');
             }
         }, 300);
     }
 
-    function selectFromAutocomplete(clientData, items) {
-        showProcessingOverlay('Association en cours...', 'Sélection du client...');
-
-        // Rechercher par NOM et PRÉNOM du nouveau client
-        const searchNom = clientData.nom.toUpperCase();
-        const searchPrenom = clientData.prenom.toUpperCase();
-        let foundIndex = -1;
-
-        console.log(`LTOA: Recherche "${searchPrenom} ${searchNom}" parmi ${items.length} items`);
-
-        for (let i = 0; i < items.length; i++) {
-            const li = items[i];
-            const anchor = li.querySelector('a');
-            if (!anchor) continue;
-
-            const itemText = anchor.textContent.toUpperCase();
-
-            console.log('LTOA: Compare avec:', itemText);
-
-            // Vérifier si NOM et PRÉNOM sont dans le texte
-            if (itemText.includes(searchNom) && itemText.includes(searchPrenom)) {
-                foundIndex = i;
-                console.log('LTOA: Match trouvé à index', i);
-                break;
-            }
-        }
-
-        if (foundIndex !== -1) {
-            const searchInput = document.querySelector('#client_to_attach');
-
-            // Utiliser jQuery UI autocomplete API pour sélectionner
-            if (typeof jQuery !== 'undefined') {
-                try {
-                    const $input = jQuery(searchInput);
-                    const menuItems = $input.autocomplete('widget').find('li');
-
-                    if (menuItems.length > foundIndex) {
-                        // Simuler la sélection via jQuery UI
-                        const selectedItem = menuItems.eq(foundIndex);
-                        const itemData = selectedItem.data('item.autocomplete') || selectedItem.data('ui-autocomplete-item');
-
-                        if (itemData) {
-                            // Déclencher l'événement select de jQuery UI
-                            $input.val(itemData.value || itemData.label);
-
-                            // Trouver et remplir le champ hidden
-                            const hiddenInput = document.querySelector('#client_to_attach_id');
-                            if (hiddenInput && itemData.id) {
-                                hiddenInput.value = itemData.id;
-                            }
-
-                            // Fermer l'autocomplete
-                            $input.autocomplete('close');
-
-                            console.log('LTOA: Sélection via jQuery UI réussie');
-                            setTimeout(() => selectAssociationType(clientData), 500);
-                            return;
-                        }
-                    }
-                } catch (e) {
-                    console.log('LTOA: Erreur jQuery UI:', e);
-                }
-            }
-
-            // Fallback : simuler touches clavier pour naviguer et sélectionner
-            console.log('LTOA: Fallback clavier');
-            const searchInput2 = document.querySelector('#client_to_attach');
-            searchInput2.focus();
-
-            // Appuyer sur flèche bas pour naviguer jusqu'à l'item
-            for (let i = 0; i <= foundIndex; i++) {
-                const downEvent = new KeyboardEvent('keydown', {
-                    key: 'ArrowDown',
-                    keyCode: 40,
-                    bubbles: true
-                });
-                searchInput2.dispatchEvent(downEvent);
-            }
-
-            // Appuyer sur Entrée pour sélectionner
-            setTimeout(() => {
-                const enterEvent = new KeyboardEvent('keydown', {
-                    key: 'Enter',
-                    keyCode: 13,
-                    bubbles: true
-                });
-                searchInput2.dispatchEvent(enterEvent);
-
-                setTimeout(() => selectAssociationType(clientData), 500);
-            }, 300);
-
-        } else {
-            hideProcessingOverlay();
-            showToast('Client non trouvé. Terminez manuellement.', 'error');
-            GM_deleteValue('ltoa_pending_client');
-            GM_deleteValue('ltoa_workflow_step');
-        }
-    }
-
-    function selectAssociationType(clientData) {
-        showProcessingOverlay('Association en cours...', 'Étape 3/3 : Validation...');
-
-        console.log('LTOA: selectAssociationType, newClientId:', clientData.newClientId);
-
-        // Sauvegarder l'ID du nouveau client pour la redirection finale
-        GM_setValue('ltoa_new_client_id', clientData.newClientId);
-
-        // Sélectionner le type via multi-select
-        const msOption = document.querySelector(`input[name="selectItemgroup_type"][value="${clientData.associationType}"]`);
-        if (msOption) {
-            msOption.click();
-            console.log('LTOA: Type association cliqué:', clientData.associationType);
-        }
-
-        // Aussi le select natif
-        const typeSelect = document.querySelector('#change_client_association_block select[name="group_type"]');
-        if (typeSelect) {
-            typeSelect.value = clientData.associationType;
-            typeSelect.dispatchEvent(new Event('change', { bubbles: true }));
-        }
-
+    function selectFromAutocomplete(data, items) {
+        const manual = () => endFlow('Association à vérifier manuellement. Aucun lien automatique n’a été enregistré.');
+        if (pending('associate_client')?.key !== data.key || cardId() !== data.originalClientId ||
+            typeof jQuery === 'undefined' || !data.newClientId) return manual();
+        const input = document.querySelector('#client_to_attach');
+        if (!input) return manual();
+        const matches = [...items].filter(item => {
+            const record = jQuery(item).data('item.autocomplete') || jQuery(item).data('ui-autocomplete-item');
+            return String(record?.id || '') === data.newClientId;
+        });
+        if (matches.length !== 1) return manual();
+        // Let ModulR populate the hidden ID. Never synthesize one from a name.
+        (matches[0].querySelector('a') || matches[0]).click();
         setTimeout(() => {
-            const submitBtn = document.querySelector('#change_client_association_block button[type="submit"]');
-            if (submitBtn) {
-                console.log('LTOA: Clic sur submit association');
-
-                GM_setValue('ltoa_workflow_step', 'final_redirect');
-
-                submitBtn.click();
-
-                // Attendre un peu puis rediriger
-                setTimeout(() => {
-                    const newClientId = GM_getValue('ltoa_new_client_id', null);
-                    console.log('LTOA: Redirection vers nouveau client ID:', newClientId);
-
-                    showProcessingOverlay('Terminé !', 'Redirection vers la nouvelle fiche...');
-
-                    GM_deleteValue('ltoa_pending_client');
-                    GM_deleteValue('ltoa_workflow_step');
-                    GM_deleteValue('ltoa_new_client_id');
-
-                    if (newClientId) {
-                        window.location.href = `https://courtage.modulr.fr/fr/scripts/clients/clients_card.php?id=${newClientId}#entity_menu_client=0`;
-                    }
-                }, 1500);
-            } else {
-                console.log('LTOA: Submit button non trouvé');
-            }
-        }, 800);
+            const block = document.querySelector('#change_client_association_block');
+            const selected = block?.querySelector('#client_to_attach_id');
+            const type = block?.querySelector('select[name="group_type"]');
+            if (selected?.value !== data.newClientId || !type || type.disabled) return manual();
+            type.value = data.associationType;
+            type.dispatchEvent(new Event('change', {bubbles:true}));
+            setTimeout(() => {
+                const buttons = block.querySelectorAll('button[type="submit"]');
+                if (!block.isConnected || !block.contains(type) || !block.contains(selected) ||
+                    pending('associate_client')?.key !== data.key || cardId() !== data.originalClientId ||
+                    buttons.length !== 1 || buttons[0].disabled || selected.value !== data.newClientId ||
+                    type.value !== data.associationType) return manual();
+                endFlow();
+                buttons[0].click();
+                // Keep the native confirmation or error visible on the association tab.
+            }, 500);
+        }, 350);
     }
 
-    // ═══════════════════════════════════════════════════════════════
-    // INITIALISATION
-    // ═══════════════════════════════════════════════════════════════
     function init() {
-        const currentUrl = window.location.href;
-        const workflowStep = GM_getValue('ltoa_workflow_step', null);
-
-        if (currentUrl.includes('clients_manage.php') && currentUrl.includes('add_type=0')) {
-            handleClientCreationPage();
-            return;
-        }
-
-        if (currentUrl.includes('clients_card.php')) {
-            if (workflowStep === 'waiting_redirect') {
-                handlePostCreationRedirect();
-                return;
-            }
-
-            if (workflowStep === 'associate_client') {
-                handleAssociationPage();
-                return;
-            }
-
-            if (workflowStep === 'final_redirect') {
-                hideProcessingOverlay();
-                GM_deleteValue('ltoa_pending_client');
-                GM_deleteValue('ltoa_workflow_step');
-                showToast('Client créé et associé avec succès !', 'success');
-                return;
-            }
-
-            addDuplicateButton();
-        }
+        if (window.self !== window.top) return;
+        if (location.pathname.endsWith('/clients_manage.php')) return handleClientCreationPage();
+        if (!location.pathname.endsWith('/clients_card.php')) return;
+        const data = pending();
+        if (data?.step === 'waiting_redirect') return handlePostCreationRedirect();
+        if (data?.step === 'associate_client' && cardId() === data.originalClientId) return handleAssociationPage();
+        if (data) endFlow();
+        addDuplicateButton();
     }
 
     function addDuplicateButton() {
@@ -1228,7 +1135,9 @@
 
                 if (document.querySelector('.ltoa-duplicate-icon')) return;
 
-                const btn = document.createElement('span');
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.setAttribute('aria-label','Dupliquer et associer ce client');
                 btn.className = 'fa-stack fa-lg square_icon ltoa-duplicate-icon';
                 btn.setAttribute('title', 'Dupliquer & Associer ce client');
                 btn.innerHTML = `
